@@ -14,22 +14,47 @@ const formatContext = (searchResult) => {
   if (type === 'timetable') {
     return data.map(t => {
       const periodsText = t.periods.map(p => 
-        `- Period ${p.periodNumber} (${p.startTime} - ${p.endTime}): ${p.subject} by ${p.teacherName} in room ${p.classroom || 'N/A'}`
+        `  * **Period ${p.periodNumber}** (${p.startTime} - ${p.endTime}): ${p.subject} (Teacher: ${p.teacherName}) [Room: ${p.classroom || 'N/A'}]`
       ).join('\n');
-      return `Grade/Class: ${t.grade}\nDay: ${t.day}\nSchedule:\n${periodsText}`;
+      return `* **Grade/Class**: ${t.grade}\n* **Day**: ${t.day}\n* **Schedule**:\n${periodsText}`;
     }).join('\n\n---\n\n');
   }
 
   if (type === 'teacher') {
     return data.map(t => 
-      `Teacher Name: ${t.name}\nEmail: ${t.email || 'N/A'}\nSubjects: ${t.subjects.join(', ')}\nGrades: ${t.grades.join(', ')}`
+      `* **Teacher Name**: ${t.name}\n* **Email**: ${t.email || 'N/A'}\n* **Subjects**: ${t.subjects.join(', ')}\n* **Grades**: ${t.grades.join(', ')}`
     ).join('\n\n---\n\n');
   }
 
   if (type === 'syllabus') {
-    return data.map(s => 
-      `Grade/Class: ${s.grade}\nSubject: ${s.subject}\nDay/Planning: ${s.day}\nLesson: ${s.lesson}\nTopic: ${s.topic}\nContent Details: ${s.content}\nClassroom Activities: ${s.activity}\nTime Allocation: ${s.timeSplit}\nTeacher: ${s.teacherName}`
-    ).join('\n\n---\n\n');
+    return data.map(s => {
+      const formatPoints = (text) => {
+        if (!text) return '  * None';
+        return text.split('\n')
+          .map(line => line.trim())
+          .filter(Boolean)
+          .map(line => {
+            if (line.startsWith('*') || line.startsWith('-')) {
+              return `  * ${line.substring(1).trim()}`;
+            }
+            return `  * ${line}`;
+          })
+          .join('\n');
+      };
+
+      return `* **Grade/Class**: ${s.grade}
+* **Subject**: ${s.subject}
+* **Day/Planning**: ${s.day}
+* **Lesson**: ${s.lesson}
+* **Topic**: ${s.topic}
+* **Content Details**:
+${formatPoints(s.content)}
+* **Classroom Activities**:
+${formatPoints(s.activity)}
+* **Time Allocation**:
+${formatPoints(s.timeSplit)}
+* **Teacher**: ${s.teacherName || 'Not Assigned'}`;
+    }).join('\n\n---\n\n');
   }
 
   return '';

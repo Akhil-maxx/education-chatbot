@@ -214,6 +214,13 @@ export const searchDatabase = async (queryText) => {
   }
 
   if (syllabusResults.length > 0) {
+    // Sort chronologically by the numeric value in the day string (e.g. Day 1 before Day 2, Day 2 before Day 10)
+    syllabusResults.sort((a, b) => {
+      const aNum = parseInt(a.day.replace(/\D/g, '') || '0', 10);
+      const bNum = parseInt(b.day.replace(/\D/g, '') || '0', 10);
+      return aNum - bNum;
+    });
+
     return {
       type: 'syllabus',
       data: syllabusResults,

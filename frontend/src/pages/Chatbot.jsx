@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useChatStore } from '../store/useChatStore.js';
-import { Send, Plus, Trash2, MessageSquare, Bot, User, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
+import { Send, Plus, Trash2, MessageSquare, Bot, User, Sparkles, AlertCircle, RefreshCw, PanelLeftClose, PanelLeftOpen, Menu, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -20,6 +20,7 @@ const Chatbot = () => {
   } = useChatStore();
 
   const [input, setInput] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const chatEndRef = useRef(null);
 
   useEffect(() => {
@@ -60,61 +61,95 @@ const Chatbot = () => {
   ];
 
   return (
-    <div className="h-[calc(100vh-64px)] md:h-screen flex font-sans overflow-hidden">
+    <div className="h-[calc(100vh-64px)] md:h-screen flex font-sans overflow-hidden relative">
       
-      {/* Historical Chats Sidebar */}
-      <aside className="hidden lg:flex flex-col w-72 bg-slate-900 border-r border-slate-800 text-slate-300">
-        <div className="p-4 border-b border-slate-800">
-          <button
-            onClick={() => createNewChat()}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-700 hover:border-green-500 hover:text-white transition duration-200 text-sm font-semibold hover:bg-slate-800"
-          >
-            <Plus size={16} />
-            New Chat
-          </button>
-        </div>
+      {/* Mobile Sidebar Backdrop overlay */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            key="sidebar-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.5 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-slate-950/60 z-30 lg:hidden backdrop-blur-sm"
+          />
+        )}
+      </AnimatePresence>
 
-        {/* Chat History List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
-          {chats.length === 0 ? (
-            <div className="text-center text-xs text-slate-500 mt-8">No chats started yet</div>
-          ) : (
-            chats.map((chat) => (
-              <div
-                key={chat._id}
-                onClick={() => !loading && setActiveChat(chat._id)}
-                className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer text-sm font-medium transition duration-200 ${
-                  activeChatId === chat._id
-                    ? 'bg-slate-800 text-white border border-slate-700'
-                    : 'hover:bg-slate-850/50 hover:text-white text-slate-400'
-                } ${loading ? 'pointer-events-none' : ''}`}
+      {/* Historical Chats Sidebar */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.aside
+            key="sidebar-aside"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 288, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 150 }}
+            className="fixed inset-y-0 left-0 z-40 lg:relative lg:inset-auto lg:z-0 flex flex-col bg-slate-900 border-r border-slate-800 text-slate-300 overflow-hidden shrink-0 h-full w-72"
+          >
+            <div className="p-4 border-b border-slate-800 w-72">
+              <button
+                onClick={() => createNewChat()}
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-700 hover:border-green-500 hover:text-white transition duration-200 text-sm font-semibold hover:bg-slate-800"
               >
-                <div className="flex items-center gap-3 truncate">
-                  <MessageSquare size={16} className="shrink-0 text-slate-500" />
-                  <span className="truncate">{chat.title}</span>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteChat(chat._id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-400 rounded transition shrink-0"
-                  title="Delete chat"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </aside>
+                <Plus size={16} />
+                New Chat
+              </button>
+            </div>
+
+            {/* Chat History List */}
+            <div className="flex-1 overflow-y-auto p-3 space-y-1 w-72">
+              {chats.length === 0 ? (
+                <div className="text-center text-xs text-slate-500 mt-8">No chats started yet</div>
+              ) : (
+                chats.map((chat) => (
+                  <div
+                    key={chat._id}
+                    onClick={() => !loading && setActiveChat(chat._id)}
+                    className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer text-sm font-medium transition duration-200 ${
+                      activeChatId === chat._id
+                        ? 'bg-slate-800 text-white border border-slate-700'
+                        : 'hover:bg-slate-850/50 hover:text-white text-slate-400'
+                    } ${loading ? 'pointer-events-none' : ''}`}
+                  >
+                    <div className="flex items-center gap-3 truncate">
+                      <MessageSquare size={16} className="shrink-0 text-slate-500" />
+                      <span className="truncate">{chat.title}</span>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteChat(chat._id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-400 rounded transition shrink-0"
+                      title="Delete chat"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       {/* Main Chat Panel */}
       <section className="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 relative min-w-0 transition-colors duration-300">
         {/* Chat Area Header */}
         <header className="px-6 py-4 border-b border-slate-200 dark:border-slate-900 bg-white dark:bg-darkSidebar flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
+            {/* Open/Close Bar Sidebar Toggle Button */}
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition duration-150 shrink-0"
+              title={sidebarOpen ? "Collapse Sidebar" : "Expand Sidebar"}
+            >
+              {sidebarOpen ? <PanelLeftClose size={20} /> : <Menu size={20} />}
+            </button>
+
             <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 dark:text-green-400">
               <Bot size={22} />
             </div>
